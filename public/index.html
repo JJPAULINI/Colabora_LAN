@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UAEMéx · CollabLAN - Espacio Colaborativo en Vivo</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+</head>
+<body>
+
+  <!-- VENTANA ÚNICA DE INICIO: SELECCIÓN PRINCIPAL UAEM -->
+  <div id="lobbyOverlay" class="overlay">
+    <div class="lobby-fullscreen">
+      
+      <header class="lobby-header">
+        <div class="brand-identity">
+          <img src="Escudo.jpg" alt="Escudo UAEM" class="logo-escudo" />
+          <div>
+            <h1>UAEMéx · CollabLAN</h1>
+            <p>Plataforma Colaborativa en Red Local · Memoria RAM en Vivo</p>
+          </div>
+        </div>
+        <div class="brand-mascot">
+          <span class="ram-pill">HTTPS DINÁMICO · CERO RESIDUOS</span>
+          <img src="potro_alumno.png" alt="Potro UAEM" class="logo-potro" />
+        </div>
+      </header>
+
+      <section class="lobby-name-bar">
+        <label for="userNameInput">1. Ingresa tu nombre o matrícula para identificarte en la sala:</label>
+        <input type="text" id="userNameInput" placeholder="Escribe tu nombre aquí (ej. Juan Pueblo)..." maxlength="30" autocomplete="off" />
+      </section>
+
+      <main class="lobby-grid">
+        <div class="ergo-card create-card">
+          <div class="card-top">
+            <div class="card-icon-ring">
+              <img src="potro_profesor.png" alt="Anfitrión UAEM" class="card-img" />
+            </div>
+            <div>
+              <h2>Crear Nuevo Documento</h2>
+              <p>Inicia una sala colaborativa en red local. Se generará automáticamente un <strong>código de 3 dígitos</strong> para que tus compañeros se conecten al instante.</p>
+            </div>
+          </div>
+          <ul class="feature-highlights">
+            <li>Plantilla <strong>APA 7.ª Ed.</strong> con bloqueo por línea y refresco en vivo</li>
+            <li>Hojas de cálculo <strong>.xlsx</strong> con edición directa sobre celda, filas y columnas</li>
+            <li>Ejecución integrada de <strong>Python (.py)</strong> en consola LAN y vista directa de <strong>.html</strong></li>
+          </ul>
+          <button id="btnCreateRoom" class="btn-ergo primary">
+            ＋ Crear Sesión y Generar Código
+          </button>
+        </div>
+
+        <div class="ergo-card join-card">
+          <div class="card-top">
+            <div class="card-icon-ring gold">
+              <img src="potro_alumno.png" alt="Participante UAEM" class="card-img" />
+            </div>
+            <div>
+              <h2>Unirse a un Documento</h2>
+              <p>Introduce el <strong>código de 3 dígitos</strong> que aparece en el panel izquierdo de la pantalla de tu compañero anfitrión.</p>
+            </div>
+          </div>
+
+          <div class="pin-entry-zone">
+            <label for="roomCodeInput">CÓDIGO DE SALA (3 DÍGITOS)</label>
+            <input type="text" id="roomCodeInput" placeholder="000" maxlength="3" pattern="[0-9]*" inputmode="numeric" autocomplete="off" />
+          </div>
+
+          <button id="btnJoinRoom" class="btn-ergo gold">
+            ➔ Unirse a la Sesión Activa
+          </button>
+        </div>
+      </main>
+
+      <footer class="lobby-footer">
+        <p id="lobbyError" class="error-banner"></p>
+        <span class="motto">Patria, Ciencia y Trabajo · Red LAN Universitaria</span>
+      </footer>
+    </div>
+  </div>
+
+  <!-- INTERFAZ PRINCIPAL DE TRABAJO -->
+  <div id="appContainer" class="app-layout hidden">
+    
+    <!-- BARRA SUPERIOR GENERAL -->
+    <header class="top-toolbar">
+      <div class="toolbar-left">
+        <div class="toolbar-brand" title="UAEMéx CollabLAN">
+          <img src="Escudo.jpg" alt="Escudo UAEM" class="mini-escudo" />
+        </div>
+
+        <label class="tool-btn" title="Cargar archivo ya hecho">
+          📂 Archivos
+          <input type="file" id="fileUploadInput" accept=".txt,.docx,.xlsx,.py,.html,.css,.js" hidden />
+        </label>
+
+        <div class="dropdown">
+          <button id="btnNewFileMenu" class="tool-btn">➕ Crear nuevo ▾</button>
+          <div id="newFileDropdown" class="dropdown-menu hidden">
+            <button data-ext="docx">📘 Documento APA (.docx)</button>
+            <button data-ext="xlsx">📗 Hoja de cálculo (.xlsx)</button>
+            <button data-ext="txt">📄 Texto plano (.txt)</button>
+            <hr />
+            <button data-ext="py">🐍 Python (.py)</button>
+            <button data-ext="html">🌐 HTML (.html)</button>
+          </div>
+        </div>
+
+        <button id="btnDownloadFile" class="tool-btn" title="Descargar archivo completo">💾 Descargar</button>
+
+        <button id="btnRunPython" class="tool-btn run-btn hidden" title="Ejecutar programa Python en consola integrada">
+          ▶ Ejecutar Python
+        </button>
+
+        <button id="btnStopPython" class="tool-btn danger-btn hidden" title="Detener ejecución de Python">
+          ⏹ Detener
+        </button>
+
+        <button id="btnOpenHtmlLocalhost" class="tool-btn run-btn hidden" title="Abrir proyecto HTML directamente en localhost:3000">
+          🌐 Abrir en localhost:3000
+        </button>
+      </div>
+
+      <div class="toolbar-center">
+        <span id="activeFileLabel" class="file-title">sin_titulo</span>
+      </div>
+
+      <div class="toolbar-right">
+        <button id="btnToggleDocMode" class="tool-btn mode-btn hidden" title="Prioridad del creador: alternar entre edición para todos o solo lectura para invitados">
+          🔓 Edición para todos
+        </button>
+
+        <button id="btnZoomOut" class="tool-btn icon-only" title="Alejar (Ctrl + Rueda)">🔍−</button>
+        <span id="zoomLevelText" class="zoom-label">100%</span>
+        <button id="btnZoomIn" class="tool-btn icon-only" title="Acercar (Ctrl + Rueda)">🔍+</button>
+
+        <div class="toolbar-divider"></div>
+
+        <button id="btnLeaveRoom" class="tool-btn exit-btn hidden" title="Salir de la sesión y volver al inicio">
+          🚪 Salir
+        </button>
+
+        <button id="btnCloseDocument" class="tool-btn danger-btn hidden" title="Cerrar documento y regresar a todos al inicio">
+          ✖ Cerrar documento
+        </button>
+      </div>
+    </header>
+
+    <!-- CUERPO DIVIDIDO: PANEL IZQUIERDO REPLEGABLE + COLUMNA CENTRAL -->
+    <div class="workspace-body">
+      
+      <!-- CONTENEDOR PANEL IZQUIERDO + PESTAÑA REPLEGABLE -->
+      <div id="sidebarWrapper" class="sidebar-wrapper">
+        <aside id="leftSidebar" class="left-sidebar">
+          <div class="session-info-card">
+            <div class="session-code-row">
+              <div class="session-title-with-potro">
+                <img id="selfRoleMascot" src="potro_profesor.png" alt="Rol" class="tiny-potro" />
+                <span class="label-muted">SESIÓN</span>
+              </div>
+              <strong id="displaySessionCode" class="pin-badge">---</strong>
+            </div>
+            <div class="user-page-row">
+              <span id="displayUserName" class="user-name">Usuario</span>
+              <span class="page-indicator" title="Tu página u hoja actual">📄 <span id="currentPageNum">1</span></span>
+            </div>
+          </div>
+
+          <div class="sidebar-section">
+            <div class="section-header">
+              <span>PARTICIPANTES (<span id="participantsCount">1</span>)</span>
+            </div>
+            <div id="participantsList" class="participants-list"></div>
+          </div>
+
+          <div class="sidebar-section">
+            <div class="section-header">VENTANAS / LENGUAJES</div>
+            <div id="fileTabsList" class="file-tabs-list"></div>
+          </div>
+
+          <div class="sidebar-section preview-section">
+            <div class="section-header">
+              <span>PÁGINAS / HOJAS <small class="hint-supr">(Supr borra)</small></span>
+              <button id="btnAddPage" class="mini-add-btn" title="Agregar página u hoja">+</button>
+            </div>
+            <div id="previewScrollArea" class="preview-scroll-area"></div>
+          </div>
+        </aside>
+
+        <button id="btnToggleSidebar" class="sidebar-collapse-tab" title="Replegar o mostrar menú izquierdo">
+          <span id="sidebarToggleIcon">◀</span>
+        </button>
+      </div>
+
+      <!-- COLUMNA CENTRAL -->
+      <div class="center-column">
+
+        <!-- TIRA VISIBLE EN TODO MOMENTO CON UBICACIÓN Y ESTADO DE PERMISOS -->
+        <div id="livePresenceBar" class="live-presence-bar">
+          <span class="presence-bar-title">👥 Ubicación en vivo:</span>
+          <div id="livePresenceChips" class="presence-chips"></div>
+          <span id="guestReadOnlyBanner" class="readonly-banner hidden">🔒 Solo lectura (Prioridad del creador)</span>
+        </div>
+        
+        <!-- BARRA CONTEXTUAL PARA .DOCX -->
+        <div id="docxToolbar" class="sub-toolbar hidden">
+          <span class="badge-format">APA 7.ª Ed.</span>
+          <button type="button" class="sub-btn" id="btnDocxBold" title="Negrita (Ctrl+B)"><b>B</b> Negrita</button>
+          
+          <div class="sub-group">
+            <button type="button" class="sub-btn" id="btnDocxFontDown" title="Reducir tamaño de letra">A−</button>
+            <span id="docxFontSizeLabel" class="sub-indicator">12 pt</span>
+            <button type="button" class="sub-btn" id="btnDocxFontUp" title="Aumentar tamaño de letra">A+</button>
+          </div>
+
+          <div class="sub-divider"></div>
+
+          <button type="button" class="sub-btn" data-apa-style="p" title="Párrafo normal APA con sangría">¶ Párrafo APA</button>
+          <button type="button" class="sub-btn" data-apa-style="h1" title="Subtítulo Nivel 1 (Centrado, Negrita)">H1 Subtítulo 1</button>
+          <button type="button" class="sub-btn" data-apa-style="h2" title="Subtítulo Nivel 2 (Izquierda, Negrita)">H2 Subtítulo 2</button>
+          <button type="button" class="sub-btn" data-apa-style="h3" title="Subtítulo Nivel 3 (Izquierda, Negrita Cursiva)">H3 Subtítulo 3</button>
+
+          <div class="sub-divider"></div>
+
+          <button type="button" class="sub-btn accent" id="btnInsertTOC" title="Generar o actualizar Tabla de Contenido">
+            📑 Tabla de contenido
+          </button>
+          <button type="button" class="sub-btn" id="btnDocxPageBreak" title="Insertar salto de página desde el cursor (Ctrl+Enter)">
+            ↵ Salto de página
+          </button>
+          <button type="button" class="sub-btn" id="btnDocxNewPage" title="Agregar hoja nueva al final">
+            📄+ Nueva hoja
+          </button>
+        </div>
+
+        <!-- BARRA CONTEXTUAL PARA .XLSX -->
+        <div id="xlsxToolbar" class="sub-toolbar hidden">
+          <span id="xlsxActiveCellBadge" class="badge-format">A1</span>
+
+          <div class="sub-group" title="Insertar o eliminar filas y columnas">
+            <button type="button" class="sub-btn" id="btnXlsxAddRow" title="Insertar fila debajo">+ Fila</button>
+            <button type="button" class="sub-btn" id="btnXlsxDelRow" title="Eliminar fila(s) seleccionada(s)">− Fila</button>
+            <button type="button" class="sub-btn" id="btnXlsxAddCol" title="Insertar columna a la derecha">+ Col</button>
+            <button type="button" class="sub-btn" id="btnXlsxDelCol" title="Eliminar columna(s) seleccionada(s)">− Col</button>
+          </div>
+
+          <button type="button" class="sub-btn" id="btnXlsxBold" title="Negrita en celdas seleccionadas"><b>B</b></button>
+          <button type="button" class="sub-btn" id="btnXlsxUnderline" title="Subrayar celdas seleccionadas"><u>U</u></button>
+
+          <div class="sub-group">
+            <button type="button" class="sub-btn" id="btnXlsxFontDown" title="Reducir tamaño">A−</button>
+            <span id="xlsxFontSizeLabel" class="sub-indicator">11 pt</span>
+            <button type="button" class="sub-btn" id="btnXlsxFontUp" title="Aumentar tamaño">A+</button>
+          </div>
+
+          <div class="sub-group" title="Bordes de celdas seleccionadas">
+            <button type="button" class="sub-btn" data-border="all">⊞</button>
+            <button type="button" class="sub-btn" data-border="sides">◫</button>
+            <button type="button" class="sub-btn" data-border="top">⬒</button>
+            <button type="button" class="sub-btn" data-border="bottom">⬓</button>
+            <button type="button" class="sub-btn" data-border="none">✕</button>
+          </div>
+
+          <button type="button" class="sub-btn" id="btnXlsxOrientation" title="Cambiar orientación de hoja">
+            🧭 <strong id="xlsxOrientationText">Vertical</strong>
+          </button>
+
+          <div class="formula-box">
+            <span class="fx-label">ƒx</span>
+            <input type="text" id="xlsxFormulaInput" placeholder="Valor o fórmula (=SUMA(A1:A5))..." />
+            <button type="button" class="sub-btn accent" id="btnQuickSum" title="Insertar =SUMA del rango seleccionado">∑ Suma</button>
+          </div>
+        </div>
+
+        <!-- BARRA CONTEXTUAL PARA .TXT -->
+        <div id="txtToolbar" class="sub-toolbar hidden">
+          <span class="badge-format">Texto Plano (.txt)</span>
+          <div class="sub-group">
+            <button type="button" class="sub-btn" id="btnTxtFontDown" title="Reducir tamaño">A−</button>
+            <span id="txtFontSizeLabel" class="sub-indicator">14 px</span>
+            <button type="button" class="sub-btn" id="btnTxtFontUp" title="Aumentar tamaño">A+</button>
+          </div>
+          <button type="button" class="sub-btn accent" id="btnTxtNewPage">📄+ Nueva página</button>
+          <span id="txtLocksBadge" class="locks-status-badge hidden"></span>
+        </div>
+
+        <!-- BARRA CONTEXTUAL PARA .PY / .HTML -->
+        <div id="codeToolbar" class="sub-toolbar hidden">
+          <span id="codeToolbarBadge" class="badge-format">CÓDIGO</span>
+          <div class="sub-group">
+            <button type="button" class="sub-btn" id="btnCodeFontDown" title="Reducir tamaño">A−</button>
+            <span id="codeFontSizeLabel" class="sub-indicator">15 px</span>
+            <button type="button" class="sub-btn" id="btnCodeFontUp" title="Aumentar tamaño">A+</button>
+          </div>
+          <button type="button" class="sub-btn" id="btnCodeIndent">⇥ Indentar (4 espacios)</button>
+          <button type="button" class="sub-btn accent hidden" id="btnRunPythonCenter">▶ Ejecutar Python</button>
+          <button type="button" class="sub-btn stop-sub-btn hidden" id="btnStopPythonCenter">⏹ Detener</button>
+          <button type="button" class="sub-btn accent hidden" id="btnOpenHtmlLocalhostCenter">▶ Ejecutar HTML</button>
+          <span id="codeLocksBadge" class="locks-status-badge hidden"></span>
+        </div>
+
+        <!-- ÁREA CENTRAL CON SCROLL DE PÁGINAS Y ZOOM -->
+        <main id="centerViewport" class="center-viewport">
+          <div id="zoomContainer" class="zoom-container">
+            
+            <div id="vscodeEmptyPrompt" class="vscode-empty-box">
+              <img src="Escudo.jpg" alt="Escudo UAEM" class="watermark-escudo" />
+              <div class="select-file-action">
+                <button id="btnCenterSelectFile" class="btn-outline-gold">📂 Selecciona archivo</button>
+                <button id="btnCenterChooseType" class="btn-outline-green">✨ Elegir tipo de documento</button>
+              </div>
+            </div>
+
+            <!-- Contenedor de páginas centradas (TXT / DOCX APA) -->
+            <div id="pagesWorkspace" class="pages-workspace hidden"></div>
+
+            <!-- Contenedor de editor de código (PY / HTML) + Diagnóstico de errores + Consola Python -->
+            <div id="codeWorkspace" class="code-workspace hidden">
+              <div class="code-header-bar">
+                <span id="codeLangBadge" class="lang-tag">PYTHON</span>
+                <span id="codeHeaderHint" class="code-hint">UAEMéx LAN Sync · Listo para ejecutar</span>
+              </div>
+              <div class="code-editor-wrapper">
+                <div id="lineNumbers" class="line-numbers">1</div>
+                <div class="code-textarea-stage">
+                  <div id="codeLineHighlightOverlay" class="code-line-highlight-overlay" aria-hidden="true"></div>
+                  <textarea id="codeTextarea" spellcheck="false" placeholder="Escribe tu código aquí..."></textarea>
+                </div>
+              </div>
+
+              <!-- BANNER DE DIAGNÓSTICO DE ERRORES POR LÍNEA -->
+              <div id="codeErrorBanner" class="code-error-banner ok">
+                <span id="codeErrorIcon">✅</span>
+                <span id="codeErrorText">Sin errores de sintaxis detectados.</span>
+                <button type="button" id="btnJumpToErrorLine" class="jump-error-btn hidden">Ir a la línea</button>
+              </div>
+
+              <!-- CONSOLA DE SALIDA INTEGRADA PARA PYTHON (.py) -->
+              <div id="pythonConsolePanel" class="py-console-panel hidden">
+                <div class="py-console-header">
+                  <div class="py-console-title-group">
+                    <span>🐍 Consola Python (LAN · RAM)</span>
+                    <span id="pyConsoleStatus" class="py-status-pill">Listo</span>
+                  </div>
+                  <button type="button" id="btnClearPyConsole" class="py-console-clear-btn">🧹 Limpiar</button>
+                </div>
+                <pre id="pythonConsoleOutput" class="py-console-output">Presiona "▶ Ejecutar Python" para correr el programa en esta consola...</pre>
+                <div id="pythonConsoleInputRow" class="py-console-input-row">
+                  <span class="py-prompt-arrow">&gt;&gt;&gt;</span>
+                  <input type="text" id="pyStdinInput" placeholder="Si el programa pide input(), escribe aquí y presiona Enter..." autocomplete="off" />
+                  <button type="button" id="btnSendPyStdin">Enviar</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Contenedor de hoja de cálculo (XLSX) -->
+            <div id="sheetWorkspace" class="sheet-workspace hidden">
+              <div class="sheet-status-strip">
+                <span id="sheetActiveTitle">Hoja 1</span>
+                <span id="sheetOrientationBadge">Orientación: Vertical · Escribe directo sobre celda | Clic en fila/col selecciona toda</span>
+              </div>
+              <div id="sheetTableWrapper" class="sheet-table-wrapper">
+                <table id="xlsxTable" class="xlsx-grid"></table>
+              </div>
+            </div>
+
+          </div>
+        </main>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL RÁPIDO PARA SELECCIONAR LENGUAJE / TIPO (Ctrl+K M) -->
+  <div id="langPickerModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="modal-header-uaem">
+        <img src="potro_profesor.png" alt="Potro UAEM" class="tiny-potro" />
+        <h4>Seleccionar lenguaje o tipo de archivo</h4>
+      </div>
+      <input type="text" id="newFileNameInput" placeholder="Nombre del archivo (sin extensión)" value="proyecto" />
+      <div class="lang-grid">
+        <button data-pick="docx">📘 Word APA (.docx)</button>
+        <button data-pick="xlsx">📗 Excel (.xlsx)</button>
+        <button data-pick="txt">📄 Texto (.txt)</button>
+        <button data-pick="py">🐍 Python (.py)</button>
+        <button data-pick="html">🌐 HTML (.html)</button>
+      </div>
+      <button id="btnCloseLangModal" class="btn-cancel">Cancelar</button>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
